@@ -1,7 +1,45 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="AndesOps Action: Terraform reviews in your GitHub pull requests" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/AndesOps/andesops-action/actions/workflows/ci.yml"><img src="https://github.com/AndesOps/andesops-action/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/version-v0.1.0--alpha.1-f28c38" alt="Version v0.1.0-alpha.1">
+  <img src="https://img.shields.io/badge/engine-v0.1.0--alpha.5-134152" alt="AndesOps engine v0.1.0-alpha.5">
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#inputs">Inputs</a> ·
+  <a href="#recipes">Recipes</a> ·
+  <a href="#security">Security</a> ·
+  <a href="https://github.com/AndesOps/andesops-docs/blob/main/docs/github-actions.md">Full guide</a>
+</p>
+
 # AndesOps Action
 
-Reviews a Terraform plan with [AndesOps](https://github.com/AndesOps/andesops) in a workflow and writes the result as a comment in the pull request.
-Later runs update the same comment.
+Reviews the Terraform plan of a pull request with [AndesOps](https://github.com/AndesOps/andesops)
+and writes the result as a comment: **what changes, what depends on it and what to check**. Later
+runs update the same comment.
+
+## What you get
+
+This is part of [a real comment](https://github.com/AndesOps/andesops-labs/pull/9), about a pull
+request that renames a virtual network:
+
+> ## AndesOps: HIGH
+>
+> 2 high · 2 medium · 0 low
+>
+> ### 🔴 High
+>
+> **`azurerm_virtual_network.lab`: replace (delete first)**
+>
+> - Will be replaced and 3 resources depend on it. `AO-RISK-001`
+> - **Cause:** name cannot be changed in place.
+> - **Check:** Review the resources that depend on it and plan for their interruption.
+
+## Quick start
 
 ```yaml
 name: Terraform review
@@ -29,8 +67,11 @@ jobs:
       - uses: AndesOps/andesops-action@v0.1.0-alpha.1
         with:
           plan: ${{ runner.temp }}/plan.json
-          fail-on: high
 ```
+
+It needs no account, token or secret of its own. It blocks nothing until you ask for it.
+
+## Inputs
 
 | Input | Default | Meaning |
 | --- | --- | --- |
@@ -42,8 +83,57 @@ jobs:
 | `name` | none | Separates several reviews in one pull request, such as `dev` and `prod` |
 | `github-token` | job token | Used only to write the comment |
 
-The outputs are `attention` and `decision`. The review is always added to the job summary. If
-the policy blocks the plan, the comment is written first and the step fails afterwards.
+## Outputs
+
+| Output | Values |
+| --- | --- |
+| `attention` | `high`, `medium`, `low` or `none`; empty if the plan is not valid |
+| `decision` | `advisory`, `policy_passed`, `blocked_by_policy`, `indeterminate` or `invalid` |
+
+The review is always added to the job summary too.
+
+## Recipes
+
+**Block what is high.** The comment is written first and the step fails afterwards, so the reason
+is always visible:
+
+```yaml
+        with:
+          plan: ${{ runner.temp }}/plan.json
+          fail-on: high
+```
+
+**Use the rules of your team**, such as "production databases are never deleted":
+
+```yaml
+        with:
+          plan: ${{ runner.temp }}/plan.json
+          policy: andesops.toml
+```
+
+There are [policies ready to copy](https://github.com/AndesOps/andesops-docs/blob/main/docs/policies.md).
+
+**Review several environments**, each one with its own comment:
+
+```yaml
+        with:
+          plan: ${{ runner.temp }}/prod.json
+          name: prod
+```
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[plan.json] --> B[AndesOps engine<br>exact version]
+    B --> C[Comment]
+    B --> D[Job summary]
+    B --> E{fail-on or policy?}
+    E -->|blocked| F[The job fails]
+    E -->|passed| G[The job continues]
+```
+
+The action has no rules of its own: they belong to the engine.
 
 ## Security
 
@@ -62,11 +152,17 @@ the policy blocks the plan, the comment is written first and the step fails afte
 - A policy file read from the pull request can be weakened by its author. See
   [how to protect it](https://github.com/AndesOps/andesops/blob/main/docs/policy.md#protect-the-policy).
 
-It works on Linux runners. Windows and macOS runners were not tested.
+> [!NOTE]
+> **Alpha.** It works on Linux runners. Windows and macOS runners, and GitHub Enterprise Server,
+> were not tested. No software license has been chosen yet.
+
+## Help
+
+- The comment does not appear, or something else fails:
+  [troubleshooting](https://github.com/AndesOps/andesops-docs/blob/main/docs/troubleshooting.md).
+- A warning is wrong, missing or noisy: [open an issue](https://github.com/AndesOps/andesops/issues).
 
 ## Development
-
-The action has no rules: they belong to the engine. To run the tests:
 
 ```bash
 ANDESOPS_ENGINE=$(scripts/fetch_engine.sh) python3 -m unittest discover -s tests
