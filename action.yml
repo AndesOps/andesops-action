@@ -1,0 +1,65 @@
+name: AndesOps change review
+description: Review a Terraform plan and comment what changes, what depends on it and what to check.
+author: AndesOps
+branding:
+  icon: git-pull-request
+  color: orange
+
+inputs:
+  plan:
+    description: Path to the plan as JSON, from terraform show -json.
+    required: true
+  policy:
+    description: Path to a TOML policy file.
+    default: ''
+  fail-on:
+    description: Fail if any change needs at least this attention (high or medium).
+    default: ''
+  include-addresses:
+    description: Show resource names. They are visible to everyone who can read the repository.
+    default: 'false'
+  comment:
+    description: Write the review as a comment when the event is a pull request.
+    default: 'true'
+  name:
+    description: Distinguishes several reviews in one pull request, such as dev and prod.
+    default: ''
+  github-token:
+    description: Token used only to write the comment. It needs pull-requests write permission.
+    default: ${{ github.token }}
+
+outputs:
+  attention:
+    description: Highest attention found (high, medium, low or none), empty if the plan is invalid.
+    value: ${{ steps.review.outputs.attention }}
+  decision:
+    description: advisory, policy_passed, blocked_by_policy, indeterminate or invalid.
+    value: ${{ steps.review.outputs.decision }}
+
+runs:
+  using: composite
+  steps:
+    - id: python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.12'
+        update-environment: false
+    - id: engine
+      shell: bash
+      run: |
+        path=$("$GITHUB_ACTION_PATH/scripts/fetch_engine.sh")
+        echo "path=$path" >> "$GITHUB_OUTPUT"
+    - id: review
+      shell: bash
+      env:
+        ANDESOPS_PYTHON: ${{ steps.python.outputs.python-path }}
+        ANDESOPS_ENGINE: ${{ steps.engine.outputs.path }}
+        ANDESOPS_PLAN: ${{ inputs.plan }}
+        ANDESOPS_POLICY: ${{ inputs.policy }}
+        ANDESOPS_FAIL_ON: ${{ inputs.fail-on }}
+        ANDESOPS_ADDRESSES: ${{ inputs.include-addresses }}
+        ANDESOPS_COMMENT: ${{ inputs.comment }}
+        ANDESOPS_NAME: ${{ inputs.name }}
+        ANDESOPS_TOKEN: ${{ inputs.github-token }}
+      # Isolated mode: files in the reviewed repository can never be imported as Python modules.
+      run: '"$ANDESOPS_PYTHON" -I "$GITHUB_ACTION_PATH/scripts/review.py"'
