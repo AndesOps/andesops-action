@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: |
+          ANDESOPS_ENGINE=$(scripts/fetch_engine.sh)
+          export ANDESOPS_ENGINE
+          python -W error -m unittest discover -s tests
+
+  action:
+    name: Action
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: advisory
+        uses: ./
+        with:
+          plan: tests/fixtures/rename.plan.json
+          comment: 'false'
+      - id: gate
+        continue-on-error: true
+        uses: ./
+        with:
+          plan: tests/fixtures/rename.plan.json
+          fail-on: high
+          comment: 'false'
+      - name: Check the results
+        env:
+          RESULTS: >-
+            ${{ steps.advisory.outputs.attention }} ${{ steps.advisory.outputs.decision }}
+            ${{ steps.gate.outcome }} ${{ steps.gate.outputs.decision }}
+        run: test "$RESULTS" = "high advisory failure blocked_by_policy"
