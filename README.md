@@ -26,14 +26,11 @@ jobs:
           terraform init -input=false
           terraform plan -input=false -out="$RUNNER_TEMP/tfplan"
           terraform show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/plan.json"
-      - uses: AndesOps/andesops-action@COMMIT
+      - uses: AndesOps/andesops-action@v0.1.0-alpha.1
         with:
           plan: ${{ runner.temp }}/plan.json
           fail-on: high
 ```
-
-There is no release yet. Replace `COMMIT` with the full identifier of a commit of this
-repository.
 
 | Input | Default | Meaning |
 | --- | --- | --- |
