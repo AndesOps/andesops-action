@@ -66,6 +66,15 @@ class ActionTests(unittest.TestCase):
     def writes(self):
         return [call[:3] for call in self.server.calls if call[1] != "/graphql"]
 
+    def test_opentofu_plans_need_to_be_declared(self):
+        plan = json.loads(RENAME.read_text())
+        del plan["complete"]
+        path = self.folder / "tofu.json"
+        path.write_text(json.dumps(plan))
+        self.assertEqual(self.run_action(ANDESOPS_PLAN=str(path))[0], 3)
+        self.assertEqual(self.run_action(ANDESOPS_PLAN=str(path), ANDESOPS_OPENTOFU="true")[0], 0)
+        self.assertEqual(self.run_action(ANDESOPS_OPENTOFU="yes")[0], 3)
+
     def test_first_review_is_added_and_reported(self):
         self.assertEqual(self.run_action()[0], 0)
         [(method, path, body)] = self.writes()

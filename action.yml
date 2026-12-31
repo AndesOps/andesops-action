@@ -18,6 +18,9 @@ inputs:
   include-addresses:
     description: Show resource names. They are visible to everyone who can read the repository.
     default: 'false'
+  opentofu:
+    description: The plan was made by OpenTofu, without -target or -exclude.
+    default: 'false'
   comment:
     description: Write the review as a comment when the event is a pull request.
     default: 'true'
@@ -58,6 +61,7 @@ runs:
         ANDESOPS_POLICY: ${{ inputs.policy }}
         ANDESOPS_FAIL_ON: ${{ inputs.fail-on }}
         ANDESOPS_ADDRESSES: ${{ inputs.include-addresses }}
+        ANDESOPS_OPENTOFU: ${{ inputs.opentofu }}
         ANDESOPS_COMMENT: ${{ inputs.comment }}
         ANDESOPS_NAME: ${{ inputs.name }}
         ANDESOPS_TOKEN: ${{ inputs.github-token }}
