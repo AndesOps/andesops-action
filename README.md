@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/AndesOps/andesops-action/actions/workflows/ci.yml"><img src="https://github.com/AndesOps/andesops-action/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
-  <img src="https://img.shields.io/badge/version-v0.1.0--alpha.3-f28c38" alt="Version v0.1.0-alpha.3">
+  <img src="https://img.shields.io/badge/version-v0.1.0--alpha.4-f28c38" alt="Version v0.1.0-alpha.4">
   <img src="https://img.shields.io/badge/engine-v0.1.0--alpha.9-134152" alt="AndesOps engine v0.1.0-alpha.9">
 </p>
 
@@ -64,7 +64,7 @@ jobs:
           terraform init -input=false
           terraform plan -input=false -out="$RUNNER_TEMP/tfplan"
           terraform show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/plan.json"
-      - uses: AndesOps/andesops-action@v0.1.0-alpha.3
+      - uses: AndesOps/andesops-action@v0.1.0-alpha.4
         with:
           plan: ${{ runner.temp }}/plan.json
 ```
