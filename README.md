@@ -164,7 +164,7 @@ The action has no rules of its own: they belong to the engine.
 
 > [!NOTE]
 > **Alpha.** It works on Linux runners. Windows and macOS runners, and GitHub Enterprise Server,
-> were not tested. No software license has been chosen yet.
+> were not tested.
 
 ## Help
 
@@ -177,3 +177,8 @@ The action has no rules of its own: they belong to the engine.
 ```bash
 ANDESOPS_ENGINE=$(scripts/fetch_engine.sh) python3 -m unittest discover -s tests
 ```
+
+## License
+
+[Apache License 2.0](LICENSE). You can use, change and share it, also in a company, if you keep
+the notices. It comes without warranty.
